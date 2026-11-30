@@ -1953,6 +1953,16 @@ What 0006 fixes in ps3recomp to make that run:
     (counted as drop{fetch}) and the first eight are logged with their
     batches, packets, primitive, index array, pipeline and surface, to see
     where such a draw comes from if it happens again.
+139. Follow-ups (run-20261117-181520, run-20261119-182012, both with
+    0113's screen-width scene on): no draw over the 0114 limit and no
+    pipeline failures, the second a long session at ~90 fps. The audio
+    line: "WASAPI: 48000 Hz 7.1 (automatic); the device is 48000 Hz, 8
+    channels" -- and the game configures 5.1:
+    "AudioOutConfigure(audioOut=0): 6 channels". So its port carries a 5.1
+    mix (front, centre, LFE, surround pair) and the PS3's rear pair is
+    presumably silent; on a 7.1 output the surround pair plays from the
+    side speakers (Windows' SL/SR), as a 5.1 source on a 7.1 PS3 setup
+    would. Shipped as v0.65.
 
 `run.ps1 -Libsre` runs on Sony's libsre instead, for comparison (entry 62). Locally (stand-in
 data), HLE crashes in `sgx-audio-thr` within 25 s; the real libsre runs on to

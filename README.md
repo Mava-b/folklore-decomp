@@ -19,7 +19,33 @@ the original motion controls. Expect rough edges.
 [`folklore/docs/STATUS.md`](folklore/docs/STATUS.md) is the full engineering
 log.
 
-### New in v0.64: HDR, keyboard and mouse
+### New in v0.65: surround sound, smoother foliage, faster at 3x
+
+- **Surround sound**: the game's 5.1 mix now reaches surround speakers as
+  it is, instead of being folded down to stereo. *Audio output* on the
+  launcher's Gameplay page: Automatic (as Windows is set up), Stereo, 5.1
+  or 7.1.
+- **Soft-edged foliage** (on by default): grass, leaves and fences get
+  smooth edges instead of ones cut pixel by pixel, and distant grass no
+  longer thins out and flickers as you move.
+- **Sharp water reflections** (on by default): drawn at your render
+  resolution instead of the PS3's 640x480.
+- **Scene at screen width** (off by default, Graphics page): at 2x and 3x
+  render resolution, the game's double-width scene buffer is drawn at your
+  screen's width instead, roughly halving the graphics card's work in busy
+  scenes.
+- **No more texture-pack hitches**: replacement textures load in the
+  background instead of stalling a frame the first time they appear (they
+  may pop in a frame or two late).
+- **Texture ignore list**: textures listed in `textures\ignore.txt` are
+  never dumped or replaced, and render captures now name every texture by
+  its dump/pack key, so one that looks wrong on screen can be found and
+  listed.
+- **Cutscene crash fixed**: a draw asking for tens of millions of vertices
+  froze a cutscene for nine seconds and then crashed the game; such draws
+  are now left out (and logged).
+
+### v0.64: HDR, keyboard and mouse
 
 - **HDR output**: on a display with Windows' HDR on, the sun, skies, glowing
   Ids and magic go brighter than white towards your display's peak, while
@@ -114,10 +140,11 @@ be turned back to the original.
 - **Keyboard and mouse**: play with them, a controller, or both at once;
   the mouse turns the camera, and every button can be rebound in the
   launcher or the engine menu.
-- **5.1 and 7.1 surround**: the game's own 7.1 mix goes to your speakers as
-  it is, as on a PS3 connected to a surround receiver (it was folded down
-  to stereo). Automatic follows the Windows speaker setup; Stereo, 5.1 and
-  7.1 can be chosen on the launcher's Gameplay page or in the engine menu.
+- **Surround sound**: the game's own surround mix (Folklore sets itself up
+  for 5.1) goes to your speakers as it is, as on a PS3 connected to a
+  surround receiver, instead of being folded down to stereo. Automatic
+  follows the Windows speaker setup; Stereo, 5.1 and 7.1 can be chosen on
+  the launcher's Gameplay page or in the engine menu.
 
 Builds can be made from the v1.00 disc or from the game's **1.10 update**
 (rumble, and the newer Folk data), and the **downloadable content** you bought
