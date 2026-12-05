@@ -1007,6 +1007,11 @@ fn valid_window_size(v: &str) -> bool {
 /// PS3_RES_SCALE for the `res_scale` setting: a multiple above 1 and up to 4
 /// (the runtime's range, in quarter steps), or None for native.
 fn res_scale_value(v: &str) -> Option<String> {
+    // "auto": the window host (or the game, in a window of its own) picks it
+    // from the screen; a build without it logs one line and stays native.
+    if v.trim() == "auto" {
+        return Some("auto".into());
+    }
     let x: f32 = v.trim().parse().ok()?;
     (x > 1.0 && x <= 4.0).then(|| format!("{}", (x * 4.0).round() / 4.0))
 }
@@ -2646,6 +2651,16 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn res_scale_values() {
+        assert_eq!(res_scale_value(""), None);
+        assert_eq!(res_scale_value("1"), None);
+        assert_eq!(res_scale_value("2").as_deref(), Some("2"));
+        assert_eq!(res_scale_value("2.6").as_deref(), Some("2.5"));
+        assert_eq!(res_scale_value("auto").as_deref(), Some("auto"));
+        assert_eq!(res_scale_value("5"), None);
+    }
 
     #[test]
     fn audio_outputs_from_system_profiler() {
