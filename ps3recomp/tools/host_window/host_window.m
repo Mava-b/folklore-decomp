@@ -847,6 +847,29 @@ static void make_window(u_int32_t w, u_int32_t h, NSScreen* scr, int vsync)
     view.layerContentsPlacement = NSViewLayerContentsPlacementScaleProportionallyToFit;
 }
 
+/* PS3_RES_SCALE=auto: the game's internal resolution from the pixels this
+ * window shows it in -- the whole screen in fullscreen and borderless,
+ * otherwise the window's content as it opened -- passed to the game as a
+ * number (host_display.h, hd_res_scale_for) before it starts. Fixed for the
+ * session: a window resized later keeps it. */
+static void resolve_res_scale(NSScreen* scr, int mode, u_int32_t gw, u_int32_t gh)
+{
+    if (!scr) scr = g.window.screen ? g.window.screen : [NSScreen mainScreen];
+    if (!scr) return;
+    const int whole = mode == HD_FULLSCREEN || mode == HD_BORDERLESS;
+    const NSSize pt = whole || !g.window ? scr.frame.size : [g.window contentRectForFrameRect:g.window.frame].size;
+    const double b = scr.backingScaleFactor;
+    const double pw = pt.width * (b > 0 ? b : 1.0), ph = pt.height * (b > 0 ? b : 1.0);
+    const float k = hd_res_scale_for(pw, ph, (double)gw, (double)gh);
+    char buf[16];
+    snprintf(buf, sizeof buf, "%g", (double)k);
+    setenv("PS3_RES_SCALE", buf, 1);
+    /* The name is its own string: a launcher finds "PS3_RES_SCALE=auto" in
+     * this executable to know the build has it. */
+    fprintf(stderr, "[host window] %s: %s on \"%s\" (%.0fx%.0f pixels) -> %s\n", "PS3_RES_SCALE=auto",
+            whole ? "full screen" : "window", scr.localizedName ? scr.localizedName.UTF8String : "?", pw, ph, buf);
+}
+
 static int usage(const char* self)
 {
     fprintf(stderr, "usage: %s [--title T] [--size WxH] [--] <program> [args...]\n", self);
@@ -909,7 +932,9 @@ int main(int argc, char** argv)
 #if !HOST_HAVE_METALFX
         g.upscale_dead = 1;
 #endif
-        make_window(w, h, pick_screen(), hd_vsync_from(display_setting("PS3_VSYNC")));
+        NSScreen* scr = pick_screen();
+        make_window(w, h, scr, hd_vsync_from(display_setting("PS3_VSYNC")));
+        if (hd_res_scale_is_auto(getenv("PS3_RES_SCALE"))) resolve_res_scale(scr, mode, w, h);
         g.window.delegate = delegate;
         if (make_surfaces(w, h) != 0) {
             fprintf(stderr, "[host window] cannot make %ux%u surfaces\n", w, h);

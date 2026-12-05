@@ -88,4 +88,22 @@ static inline void hd_shrink_to(double aw, double ah, double* w, double* h)
     if (k < 1.0) { *w = floor(*w * k); *h = floor(*h * k); }
 }
 
+/* PS3_RES_SCALE=auto: the largest quarter step k, 1..4, with gw*k x gh*k
+ * inside w x h pixels (the guest's gw x gh, aspect kept). 1 when nothing is
+ * known. A screen that is a multiple of 720p gets the picture 1:1 (1440p: 2,
+ * 1080p: 1.5, 4K: 3, 5K: 4); any other one is scaled up a little at present
+ * instead of reduced by a fraction like 1.25, which is visibly softer. */
+static inline float hd_res_scale_for(double w, double h, double gw, double gh)
+{
+    if (!(w > 0 && h > 0 && gw > 0 && gh > 0)) return 1.0f;
+    double k = fmin(w / gw, h / gh);
+    k = floor(k * 4.0 + 1e-6) / 4.0;
+    return (float)fmax(1.0, fmin(4.0, k));
+}
+
+static inline int hd_res_scale_is_auto(const char* e)
+{
+    return e && !strcasecmp(e, "auto");
+}
+
 #endif /* PS3RECOMP_HOST_DISPLAY_H */

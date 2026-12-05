@@ -32,6 +32,12 @@ int main(void)
         assert(res_scale_from("1080p") == 1.5f && res_scale_from("1440P") == 2.0f && res_scale_from("4k") == 3.0f);
         assert(res_scale_from("720p") == 1.0f && res_scale_from("1.6") == 1.5f);   /* quarter steps */
         assert(res_scale_from("5") == 1.0f && res_scale_from("0.5") == 1.0f && res_scale_from("big") == 1.0f);
+        /* auto: the largest quarter step that fits the pixels it is shown in */
+        assert(res_scale_from("auto") == 0.0f && res_scale_from("AUTO") == 0.0f);
+        assert(rsx_res_scale_for(2560, 1440, 1280, 720) == 2.0f && rsx_res_scale_for(1920, 1080, 1280, 720) == 1.5f);
+        assert(rsx_res_scale_for(3840, 2160, 1280, 720) == 3.0f && rsx_res_scale_for(5120, 2880, 1280, 720) == 4.0f);
+        assert(rsx_res_scale_for(3024, 1964, 1280, 720) == 2.25f && rsx_res_scale_for(3440, 1440, 1280, 720) == 2.0f);
+        assert(rsx_res_scale_for(800, 600, 1280, 720) == 1.0f && rsx_res_scale_for(0, 0, 1280, 720) == 1.0f);
 
         s_dev = MTLCreateSystemDefaultDevice();
         if (!s_dev) { puts("test_metal_res_scale: no Metal device, skipped"); return 0; }

@@ -45,6 +45,16 @@ int main(void)
     hd_shrink_to(1512, 945, &cw, &ch); assert(cw == 1512 && ch == 850);
     cw = 1280; ch = 720;
     hd_shrink_to(1512, 945, &cw, &ch); assert(cw == 1280 && ch == 720);
+    /* PS3_RES_SCALE=auto */
+    assert(hd_res_scale_is_auto("auto") && hd_res_scale_is_auto("AUTO") && !hd_res_scale_is_auto("2") && !hd_res_scale_is_auto(NULL));
+    assert(hd_res_scale_for(2560, 1440, 1280, 720) == 2.0f);
+    assert(hd_res_scale_for(1920, 1080, 1280, 720) == 1.5f);
+    assert(hd_res_scale_for(3840, 2160, 1280, 720) == 3.0f);
+    assert(hd_res_scale_for(5120, 2880, 1280, 720) == 4.0f);
+    assert(hd_res_scale_for(3024, 1964, 1280, 720) == 2.25f);
+    assert(hd_res_scale_for(3440, 1440, 1280, 720) == 2.0f);
+    assert(hd_res_scale_for(800, 600, 1280, 720) == 1.0f && hd_res_scale_for(7680, 4320, 1280, 720) == 4.0f);
+    assert(hd_res_scale_for(0, 0, 1280, 720) == 1.0f);
     printf("test_host_display: ok\n");
     return 0;
 }

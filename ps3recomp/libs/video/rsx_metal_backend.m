@@ -121,9 +121,23 @@ static u32 res_px(u32 v)
 {
     return s_res_scale == 1.0f ? v : (u32)floorf((float)v * s_res_scale + 0.5f);
 }
+/* PS3_RES_SCALE=auto: the largest quarter step whose picture still fits the
+ * w x h pixels it is shown in (the guest's gw x gh, aspect kept), 1..4. A
+ * screen that is an exact multiple of 720p gets the picture 1:1 (1440p: 2,
+ * 1080p: 1.5, 4K: 3, 5K: 4); any other is scaled up a little at present
+ * instead of reduced by a fraction like 1.25, which is visibly softer. Under
+ * the window host (host surfaces) the host resolves it and passes a number. */
+static float rsx_res_scale_for(double w, double h, double gw, double gh)
+{
+    if (!(w > 0.0 && h > 0.0 && gw > 0.0 && gh > 0.0)) return 1.0f;
+    double k = fmin(w / gw, h / gh);
+    k = floor(k * 4.0 + 1e-6) / 4.0;
+    return (float)fmax(1.0, fmin(4.0, k));
+}
 static float res_scale_from(const char* e)
 {
     if (!e || !*e) return 1.0f;
+    if (!strcasecmp(e, "auto")) return 0.0f;   /* resolved by res_scale_auto */
     double v = 0.0;
     if (!strcasecmp(e, "720p") || !strcasecmp(e, "native")) v = 1.0;
     else if (!strcasecmp(e, "1080p")) v = 1.5;
@@ -136,8 +150,8 @@ static float res_scale_from(const char* e)
         if (!end || *end) v = 0.0;
     }
     if (!(v >= 1.0 && v <= 4.0)) {
-        fprintf(stderr, "[RSX metal] PS3_RES_SCALE=%s: expected 1..4 (1, 1.5, 2, 3) or "
-                        "720p/1080p/1440p/4k; native\n", e);
+        fprintf(stderr, "[RSX metal] PS3_RES_SCALE=%s: expected 1..4 (1, 1.5, 2, 3), "
+                        "720p/1080p/1440p/4k or auto; native\n", e);
         return 1.0f;
     }
     return (float)(floor(v * 4.0 + 0.5) / 4.0);   /* quarter steps */
@@ -1080,6 +1094,33 @@ static int create_window(const char* title)
         result = create_window_impl(t ? [t UTF8String] : NULL);
     });
     return result;
+}
+
+/* PS3_RES_SCALE=auto for a window of our own: its content (PS3RECOMP_METAL_WINDOW,
+ * or the guest's size) in the main screen's backing pixels. Fixed for the
+ * session. Main thread. */
+static float res_scale_auto_impl(void)
+{
+    NSScreen* scr = [NSScreen mainScreen];
+    if (!scr) return 1.0f;
+    const CGFloat b = scr.backingScaleFactor > 0 ? scr.backingScaleFactor : 1.0;
+    CGFloat w = (CGFloat)s_width, h = (CGFloat)s_height;
+    unsigned ww = 0, wh = 0;
+    const char* ws = getenv("PS3RECOMP_METAL_WINDOW");
+    if (ws && sscanf(ws, "%ux%u", &ww, &wh) == 2 && ww >= 160 && wh >= 90 && ww <= 16384 && wh <= 16384) { w = ww; h = wh; }
+    const double pw = (double)(w * b), ph = (double)(h * b);
+    const float k = rsx_res_scale_for(pw, ph, (double)s_width, (double)s_height);
+    /* The name is its own string: a launcher finds "PS3_RES_SCALE=auto" in
+     * the executable to know this build has it. */
+    fprintf(stderr, "[RSX metal] %s: window (%.0fx%.0f pixels) -> %.2f\n", "PS3_RES_SCALE=auto", pw, ph, k);
+    return k;
+}
+static float res_scale_auto(void)
+{
+    if ([NSThread isMainThread]) return res_scale_auto_impl();
+    __block float k = 1.0f;
+    dispatch_sync(dispatch_get_main_queue(), ^{ k = res_scale_auto_impl(); });
+    return k;
 }
 #endif
 
@@ -6048,6 +6089,19 @@ int rsx_metal_backend_init(u32 width, u32 height, const char* title)
 
         const char* hl = getenv("PS3RECOMP_METAL_HEADLESS");
         s_headless = (hl && *hl && *hl != '0');
+        if (s_res_scale == 0.0f) {   /* PS3_RES_SCALE=auto: from the screen it is shown on */
+#if TARGET_OS_IPHONE
+            s_res_scale = 1.0f;
+#else
+            const char* hs0 = getenv(RSX_HOST_SURFACE_ENV);
+            if (s_headless || (hs0 && *hs0)) {
+                fprintf(stderr, "[RSX metal] %s: no window of our own; native\n", "PS3_RES_SCALE=auto");
+                s_res_scale = 1.0f;
+            } else {
+                s_res_scale = res_scale_auto();
+            }
+#endif
+        }
 
         s_dev = MTLCreateSystemDefaultDevice();
         if (!s_dev) {
