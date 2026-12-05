@@ -1822,6 +1822,15 @@ What 0006 fixes in ps3recomp to make that run:
     first texture is a widened surface: it is already at the screen's
     proportions. The boss bar's flash, which 0099 was for, samples its own
     texture there and is placed as before.
+131. Internal resolution "Automatic" (PS3_RES_SCALE=auto, patches/0108):
+    the largest quarter step from 1 to 4 whose picture still fits the
+    pixels it is shown in, so a 1440p screen gets 2 and the picture 1:1,
+    1080p 1.5, 4K 3. The host window resolves it from its window (the
+    whole screen in fullscreen and borderless) before the game starts and
+    passes a number; a game in a window of its own resolves it itself.
+    Measured on the PES port with the same present chain: 2.5 on a 1440p
+    screen is reduced by 1.25 and visibly softer than 2. Unit tests only
+    (test_host_display, test_metal_res_scale); not yet seen in Folklore.
 
 `run.ps1 -Libsre` runs on Sony's libsre instead, for comparison (entry 62). Locally (stand-in
 data), HLE crashes in `sgx-audio-thr` within 25 s; the real libsre runs on to
